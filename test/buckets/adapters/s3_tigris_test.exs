@@ -6,12 +6,15 @@ defmodule Buckets.Adapters.S3TigrisTest do
   import Buckets.Setup
   import Buckets.UploadFixtures
 
-  @tigris_opts TestCloud.Tigris.config()
+  @skip_unless_configured Application.compile_env(:buckets, TestCloud.Tigris) == nil and
+                            "requires credentials in secret/tigris"
+  @tigris_opts if(@skip_unless_configured, do: [], else: TestCloud.Tigris.config())
 
   setup :setup_scope
 
   @tag :live
   @tag :live_tigris
+  @tag skip: @skip_unless_configured
 
   test "tigris put", context do
     %{data: {:file, path}} = object = pdf_object()
@@ -27,6 +30,7 @@ defmodule Buckets.Adapters.S3TigrisTest do
 
   @tag :live
   @tag :live_tigris
+  @tag skip: @skip_unless_configured
 
   test "tigris get", context do
     setup_bucket(context, @tigris_opts)
@@ -39,6 +43,7 @@ defmodule Buckets.Adapters.S3TigrisTest do
 
   @tag :live
   @tag :live_tigris
+  @tag skip: @skip_unless_configured
 
   test "tigris url", context do
     setup_bucket(context, @tigris_opts)
@@ -54,6 +59,7 @@ defmodule Buckets.Adapters.S3TigrisTest do
 
   @tag :live
   @tag :live_tigris
+  @tag skip: @skip_unless_configured
 
   test "tigris delete", context do
     setup_bucket(context, @tigris_opts)

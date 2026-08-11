@@ -6,12 +6,15 @@ defmodule Buckets.Adapters.GCSTest do
   import Buckets.Setup
   import Buckets.UploadFixtures
 
-  @gcs_opts TestCloud.GCS.config()
+  @skip_unless_configured Application.compile_env(:buckets, TestCloud.GCS) == nil and
+                            "requires credentials in secret/gcs"
+  @gcs_opts if(@skip_unless_configured, do: [], else: TestCloud.GCS.config())
 
   setup :setup_scope
 
   @tag :live
   @tag :live_gcs
+  @tag skip: @skip_unless_configured
 
   test "gcs put", context do
     %{data: {:file, path}} = object = pdf_object()
@@ -27,6 +30,7 @@ defmodule Buckets.Adapters.GCSTest do
 
   @tag :live
   @tag :live_gcs
+  @tag skip: @skip_unless_configured
 
   test "gcs get", context do
     setup_bucket(context, @gcs_opts)
@@ -39,6 +43,7 @@ defmodule Buckets.Adapters.GCSTest do
 
   @tag :live
   @tag :live_gcs
+  @tag skip: @skip_unless_configured
 
   test "gcs url", context do
     setup_bucket(context, @gcs_opts)
@@ -54,6 +59,7 @@ defmodule Buckets.Adapters.GCSTest do
 
   @tag :live
   @tag :live_gcs
+  @tag skip: @skip_unless_configured
 
   test "delete", context do
     setup_bucket(context, @gcs_opts)
@@ -66,6 +72,7 @@ defmodule Buckets.Adapters.GCSTest do
 
   @tag :live
   @tag :live_gcs
+  @tag skip: @skip_unless_configured
 
   test "upload to signed url", context do
     %{data: {:file, path}} = pdf_object()

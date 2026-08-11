@@ -517,12 +517,48 @@ you must explicitly include them in the test command:
 mix test --include live
 
 # Run live tests for specific adapters
-mix test --include live_gcs           # Google Cloud Storage
-mix test --include live_s3            # Amazon S3
-mix test --include live_cloudflare_r2 # Cloudflare R2
-mix test --include live_digitalocean  # DigitalOcean Spaces
-mix test --include live_tigris        # Tigris
+mix test --include live_gcs          # Google Cloud Storage
+mix test --include live_s3           # Amazon S3
+mix test --include live_cloudflare   # Cloudflare R2
+mix test --include live_digitalocean # DigitalOcean Spaces
+mix test --include live_tigris       # Tigris
 
 # Run live tests for multiple adapters
 mix test --include live_gcs --include live_s3
 ```
+
+### Live test credentials
+
+Live tests read credentials from the git-ignored `secret/` directory:
+
+```
+secret/
+├── gcs/
+│   └── <any-name>.json        # GCS service account JSON
+├── s3/
+│   ├── AWS_ACCESS_KEY_ID
+│   └── AWS_SECRET_ACCESS_KEY
+├── cloudflare/
+│   ├── AWS_ACCESS_KEY_ID
+│   └── AWS_SECRET_ACCESS_KEY
+├── digitalocean/
+│   ├── AWS_ACCESS_KEY_ID
+│   └── AWS_SECRET_ACCESS_KEY
+└── tigris/
+    ├── AWS_ACCESS_KEY_ID
+    └── AWS_SECRET_ACCESS_KEY
+```
+
+Each `AWS_*` file contains only the credential value. File contents are used
+verbatim, so write them without a trailing newline:
+
+```sh
+printf '%s' "$AWS_ACCESS_KEY_ID" > secret/s3/AWS_ACCESS_KEY_ID
+printf '%s' "$AWS_SECRET_ACCESS_KEY" > secret/s3/AWS_SECRET_ACCESS_KEY
+```
+
+Providers with no credentials present are left unconfigured, and their live
+tests are skipped automatically — you only need to set up the providers you
+want to test against. Note that bucket names, regions, and endpoints for the
+live test environments are defined in `config/test.exs`; adjust them there if
+you are testing against your own accounts.

@@ -6,12 +6,15 @@ defmodule Buckets.Adapters.S3Test do
   import Buckets.Setup
   import Buckets.UploadFixtures
 
-  @s3_opts TestCloud.S3.config()
+  @skip_unless_configured Application.compile_env(:buckets, TestCloud.S3) == nil and
+                            "requires credentials in secret/s3"
+  @s3_opts if(@skip_unless_configured, do: [], else: TestCloud.S3.config())
 
   setup :setup_scope
 
   @tag :live
   @tag :live_s3
+  @tag skip: @skip_unless_configured
 
   test "s3 put", context do
     %{data: {:file, path}} = object = pdf_object()
@@ -27,6 +30,7 @@ defmodule Buckets.Adapters.S3Test do
 
   @tag :live
   @tag :live_s3
+  @tag skip: @skip_unless_configured
 
   test "s3 get", context do
     setup_bucket(context, @s3_opts)
@@ -39,6 +43,7 @@ defmodule Buckets.Adapters.S3Test do
 
   @tag :live
   @tag :live_s3
+  @tag skip: @skip_unless_configured
 
   test "s3 url", context do
     setup_bucket(context, @s3_opts)
@@ -54,6 +59,7 @@ defmodule Buckets.Adapters.S3Test do
 
   @tag :live
   @tag :live_s3
+  @tag skip: @skip_unless_configured
 
   test "delete", context do
     setup_bucket(context, @s3_opts)
@@ -66,6 +72,7 @@ defmodule Buckets.Adapters.S3Test do
 
   @tag :live
   @tag :live_s3
+  @tag skip: @skip_unless_configured
 
   test "upload to signed url", context do
     %{data: {:file, path}} = pdf_object()

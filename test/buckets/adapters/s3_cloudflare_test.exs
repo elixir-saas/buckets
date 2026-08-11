@@ -6,12 +6,15 @@ defmodule Buckets.Adapters.S3CloudflareTest do
   import Buckets.Setup
   import Buckets.UploadFixtures
 
-  @r2_opts TestCloud.Cloudflare.config()
+  @skip_unless_configured Application.compile_env(:buckets, TestCloud.Cloudflare) == nil and
+                            "requires credentials in secret/cloudflare"
+  @r2_opts if(@skip_unless_configured, do: [], else: TestCloud.Cloudflare.config())
 
   setup :setup_scope
 
   @tag :live
   @tag :live_cloudflare
+  @tag skip: @skip_unless_configured
 
   test "cloudflare r2 put", context do
     %{data: {:file, path}} = object = pdf_object()
@@ -27,6 +30,7 @@ defmodule Buckets.Adapters.S3CloudflareTest do
 
   @tag :live
   @tag :live_cloudflare
+  @tag skip: @skip_unless_configured
 
   test "cloudflare r2 get", context do
     setup_bucket(context, @r2_opts)
@@ -39,6 +43,7 @@ defmodule Buckets.Adapters.S3CloudflareTest do
 
   @tag :live
   @tag :live_cloudflare
+  @tag skip: @skip_unless_configured
 
   test "cloudflare r2 url", context do
     setup_bucket(context, @r2_opts)
@@ -54,6 +59,7 @@ defmodule Buckets.Adapters.S3CloudflareTest do
 
   @tag :live
   @tag :live_cloudflare
+  @tag skip: @skip_unless_configured
 
   test "cloudflare r2 delete", context do
     setup_bucket(context, @r2_opts)

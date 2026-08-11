@@ -6,12 +6,15 @@ defmodule Buckets.Adapters.S3DigitalOceanTest do
   import Buckets.Setup
   import Buckets.UploadFixtures
 
-  @digitalocean_opts TestCloud.DigitalOcean.config()
+  @skip_unless_configured Application.compile_env(:buckets, TestCloud.DigitalOcean) == nil and
+                            "requires credentials in secret/digitalocean"
+  @digitalocean_opts if(@skip_unless_configured, do: [], else: TestCloud.DigitalOcean.config())
 
   setup :setup_scope
 
   @tag :live
   @tag :live_digitalocean
+  @tag skip: @skip_unless_configured
 
   test "digitalocean put", context do
     %{data: {:file, path}} = object = pdf_object()
@@ -27,6 +30,7 @@ defmodule Buckets.Adapters.S3DigitalOceanTest do
 
   @tag :live
   @tag :live_digitalocean
+  @tag skip: @skip_unless_configured
 
   test "digitalocean get", context do
     setup_bucket(context, @digitalocean_opts)
@@ -39,6 +43,7 @@ defmodule Buckets.Adapters.S3DigitalOceanTest do
 
   @tag :live
   @tag :live_digitalocean
+  @tag skip: @skip_unless_configured
 
   test "digitalocean url", context do
     setup_bucket(context, @digitalocean_opts)
@@ -54,6 +59,7 @@ defmodule Buckets.Adapters.S3DigitalOceanTest do
 
   @tag :live
   @tag :live_digitalocean
+  @tag skip: @skip_unless_configured
 
   test "digitalocean delete", context do
     setup_bucket(context, @digitalocean_opts)

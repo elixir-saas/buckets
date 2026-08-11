@@ -1,6 +1,15 @@
 defmodule Buckets.AdapterTest do
   use ExUnit.Case, async: true
 
+  setup do
+    # function_exported?/3 does not load modules, so ensure the adapters are
+    # loaded instead of relying on other tests to have used them already.
+    Code.ensure_loaded!(Buckets.Adapters.Volume)
+    Code.ensure_loaded!(Buckets.Adapters.S3)
+    Code.ensure_loaded!(Buckets.Adapters.GCS)
+    :ok
+  end
+
   describe "adapter child_spec/2 callback" do
     test "Volume adapter does not export child_spec/2" do
       # Volume doesn't need supervised processes

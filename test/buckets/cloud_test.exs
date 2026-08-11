@@ -1,9 +1,15 @@
 defmodule Buckets.CloudTest do
   use ExUnit.Case
 
+  @skip_unless_gcs Application.compile_env(:buckets, TestCloud.GCS) == nil and
+                     "requires credentials in secret/gcs"
+  @skip_unless_s3 Application.compile_env(:buckets, TestCloud.S3) == nil and
+                    "requires credentials in secret/s3"
+
   describe "insert/2" do
     @tag :live
     @tag :live_gcs
+    @tag skip: @skip_unless_gcs
 
     test "inserts path to google" do
       assert {:ok, %{stored?: true} = object} =
@@ -25,7 +31,8 @@ defmodule Buckets.CloudTest do
     end
 
     @tag :live
-    @tag :live_aws
+    @tag :live_s3
+    @tag skip: @skip_unless_s3
 
     test "inserts path to amazon" do
       assert {:ok, %{stored?: true} = object} =
