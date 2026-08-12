@@ -1,6 +1,5 @@
 defmodule Buckets.RouterTest do
   use ExUnit.Case, async: true
-  use Plug.Test
 
   defmodule TestRouter do
     use Phoenix.Router
