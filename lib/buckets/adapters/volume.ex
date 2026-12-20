@@ -21,7 +21,8 @@ defmodule Buckets.Adapters.Volume do
   ## Optional Options
 
   - `:path` - Base path within the bucket directory
-  - `:endpoint` - Custom endpoint path for signed URLs (defaults to "/__buckets__")
+  - `:endpoint` - Your Phoenix endpoint module (e.g. `MyAppWeb.Endpoint`). When set, URLs are
+    signed with its `:secret_key_base` and verified by the dev router
   - `:uploader` - Uploader configuration for direct uploads
 
   ## Development Router Integration
@@ -41,10 +42,12 @@ defmodule Buckets.Adapters.Volume do
 
   ## Signed URLs
 
-  The Volume adapter supports signed URLs for secure file uploads and downloads:
+  The Volume adapter supports signed URLs for file uploads and downloads:
 
-      {:ok, object} = MyApp.Cloud.url(object, expires_in: 3600)
-      # Returns object with signed URL valid for 1 hour
+      {:ok, signed_url} = MyApp.Cloud.url(object)
+
+  URLs are only signed when `:endpoint` is configured. They do not expire, and
+  the `:expires_in` option is ignored.
 
   ## Supervision
 

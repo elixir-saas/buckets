@@ -15,7 +15,7 @@ Signed URLs are time-limited URLs that grant temporary access to private objects
 ### Generating Download URLs
 
 ```elixir
-# Generate a signed URL for downloads (default: 1 hour)
+# Generate a signed URL for downloads
 {:ok, signed_url} = MyApp.Cloud.url(object)
 
 # Access the URL string
@@ -26,6 +26,10 @@ download_url = to_string(signed_url)
 ```
 
 ### Custom Expiration
+
+By default, download URLs expire after 60 seconds with the S3 adapter and after 1 hour with the GCS adapter. Upload URLs expire after 15 minutes with both. URLs from the Volume adapter do not expire.
+
+Use `:expires_in` to set the expiration in seconds:
 
 ```elixir
 # Expires in 5 minutes

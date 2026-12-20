@@ -77,6 +77,13 @@ defmodule Buckets.Adapters.S3 do
   - `:path` - Base path within the bucket
   - `:uploader` - Uploader configuration for direct uploads
 
+  ## Signed URLs
+
+  Signed URLs expire after 60 seconds for downloads and 15 minutes for uploads.
+  Use `:expires_in` to set a different expiration, in seconds:
+
+      {:ok, signed_url} = MyApp.Cloud.url(object, expires_in: 3600)
+
   ## Supervision
 
   This adapter does not require any supervised processes. You do not need to add Cloud modules
@@ -195,12 +202,10 @@ defmodule Buckets.Adapters.S3 do
   def url(remote_path, config) do
     bucket = Keyword.fetch!(config, :bucket)
 
-    opts =
-      if config[:for_upload] == true do
-        [method: :put, expires: 900]
-      else
-        [method: :get, expires: 60]
-      end
+    {method, default_expires} =
+      if config[:for_upload] == true, do: {:put, 900}, else: {:get, 60}
+
+    opts = [method: method, expires: config[:expires_in] || default_expires]
 
     presign_opts = [
       bucket: bucket,

@@ -84,8 +84,8 @@ config :my_app, MyApp.Cloud,
   base_url: "http://localhost:4000",
   # Optional: base path within bucket
   path: "uploads",
-  # Optional: custom endpoint for signed URLs (defaults to "/__buckets__")
-  endpoint: "/__storage__",
+  # Optional: Phoenix endpoint module, used to sign the URLs of the dev router
+  endpoint: MyAppWeb.Endpoint,
   # Optional: uploader module for LiveView direct uploads
   uploader: "S3"
 
