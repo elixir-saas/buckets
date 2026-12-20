@@ -84,8 +84,6 @@ defmodule Buckets.Adapters.S3 do
   """
   @behaviour Buckets.Adapter
 
-  require Logger
-
   alias Buckets.Object
 
   @impl true
