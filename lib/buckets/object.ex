@@ -259,6 +259,14 @@ defmodule Buckets.Object do
         {:ok, object}
       end)
 
+  For direct uploads, `meta` is the map returned by `MyApp.Cloud.live_upload(entry)`
+  in the `:external` callback. The object is then already stored.
+
+      consume_uploaded_entries(socket, :avatar, fn meta, entry ->
+        object = Buckets.Object.from_upload({entry, meta})
+        {:ok, object}
+      end)
+
   Raises if called with an incomplete upload entry.
   """
   def from_upload(%Plug.Upload{} = upload) do

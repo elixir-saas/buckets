@@ -146,7 +146,8 @@ defmodule Buckets.Adapter do
   Takes the remote path and configuration (which may include options like
   `:expires_in` for controlling URL expiration).
 
-  Returns a `Buckets.SignedURL` struct containing the URL and metadata.
+  Returns a `Buckets.SignedURL` struct containing the URL and metadata. Cloud modules
+  replace its `:location` with the location of the object.
 
   ## Options
 

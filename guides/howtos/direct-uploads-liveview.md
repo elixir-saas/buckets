@@ -70,8 +70,8 @@ defmodule MyAppWeb.UploadLive do
   @impl true
   def handle_event("save", _params, socket) do
     uploaded_files =
-      consume_uploaded_entries(socket, :avatar, fn %{key: key}, entry ->
-        object = Buckets.Object.from_upload({entry, %{key: key}})
+      consume_uploaded_entries(socket, :avatar, fn meta, entry ->
+        object = Buckets.Object.from_upload({entry, meta})
         {:ok, object}
       end)
 
@@ -105,6 +105,12 @@ def render(assigns) do
   <div :for={err <- upload_errors(@uploads.avatar)} class="error">
     <%= error_to_string(err) %>
   </div>
+
+  <div :for={entry <- @uploads.avatar.entries}>
+    <div :for={err <- upload_errors(@uploads.avatar, entry)} class="error">
+      <%= error_to_string(err) %>
+    </div>
+  </div>
   """
 end
 
@@ -112,14 +118,15 @@ defp error_to_string(:too_large), do: "File is too large"
 defp error_to_string(:not_accepted), do: "File type not accepted"
 defp error_to_string(:too_many_files), do: "Too many files"
 defp error_to_string(:external_client_failure), do: "Upload failed"
+defp error_to_string(%{reason: reason}), do: reason
 
 defp presign_upload(entry, socket) do
   case MyApp.Cloud.live_upload(entry) do
     {:ok, config} ->
       {:ok, config, socket}
-      
-    {:error, reason} ->
-      {:error, "Failed to generate upload URL: #{inspect(reason)}", socket}
+
+    {:error, _reason} ->
+      {:error, %{reason: "Failed to generate upload URL"}, socket}
   end
 end
 ```

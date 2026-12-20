@@ -18,8 +18,7 @@ defmodule Buckets.Cloud.Operations do
     }
 
     Telemetry.span([:buckets, :cloud, :insert], metadata, fn ->
-      location_path = default_object_location(module, object, config)
-      location = Location.new(location_path, config)
+      location = default_object_location(module, object, config)
 
       insert(module, %{object | location: location}, opts)
     end)
@@ -168,14 +167,14 @@ defmodule Buckets.Cloud.Operations do
     }
 
     Telemetry.span([:buckets, :cloud, :url], metadata, fn ->
-      Buckets.url(object.location.path, Keyword.merge(opts, config))
+      sign(Keyword.merge(opts, config), object.location)
     end)
   end
 
   def live_upload(module, entry, opts) do
     object = Object.from_upload(entry)
     config = module.config()
-    location_path = default_object_location(module, object, config)
+    location = default_object_location(module, object, config)
 
     uploader =
       config[:uploader] ||
@@ -188,7 +187,7 @@ defmodule Buckets.Cloud.Operations do
       |> Keyword.merge(config)
       |> Keyword.put(:for_upload, true)
 
-    with {:ok, signed_url} <- Buckets.url(location_path, url_opts) do
+    with {:ok, signed_url} <- sign(url_opts, location) do
       {:ok, %{uploader: uploader, url: signed_url}}
     end
   end
@@ -350,13 +349,24 @@ defmodule Buckets.Cloud.Operations do
 
   ## Private
 
+  # Adapters only see a config without :adapter and with per-call options mixed
+  # in, so the location they return can't be used for later operations.
+  defp sign(url_opts, location) do
+    with {:ok, signed_url} <- Buckets.url(location.path, url_opts) do
+      {:ok, %{signed_url | location: location}}
+    end
+  end
+
   defp default_object_location(module, object, config) do
     filename_normalized = module.normalize_filename(object.filename)
 
-    if base_path = config[:path] do
-      Path.join([base_path, object.uuid, filename_normalized])
-    else
-      Path.join([object.uuid, filename_normalized])
-    end
+    path =
+      if base_path = config[:path] do
+        Path.join([base_path, object.uuid, filename_normalized])
+      else
+        Path.join([object.uuid, filename_normalized])
+      end
+
+    Location.new(path, config)
   end
 end
