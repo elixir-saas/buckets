@@ -177,4 +177,28 @@ defmodule Buckets.Adapters.GCSTest do
       assert {:error, _} = GCS.validate_config(config)
     end
   end
+
+  describe "get/2" do
+    test "returns JSON as a binary" do
+      Buckets.HTTPStub.stub(fn
+        %{host: "oauth2.googleapis.com"} = conn ->
+          Req.Test.json(conn, %{access_token: "token"})
+
+        %{host: "storage.googleapis.com"} = conn ->
+          conn
+          |> Plug.Conn.put_resp_content_type("application/json")
+          |> Plug.Conn.send_resp(200, ~s({"a": 1}))
+      end)
+
+      assert GCS.get("test/path.json", service_account_opts()) == {:ok, ~s({"a": 1})}
+    end
+  end
+
+  defp service_account_opts() do
+    {_type, pem} = {:rsa, 2048} |> JOSE.JWK.generate_key() |> JOSE.JWK.to_pem()
+
+    credentials = %{"client_email" => "test@example.com", "private_key" => pem}
+
+    [bucket: "test-bucket", service_account_credentials: Jason.encode!(credentials)]
+  end
 end
