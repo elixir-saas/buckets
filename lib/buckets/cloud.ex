@@ -165,7 +165,8 @@ defmodule Buckets.Cloud do
   @doc """
   Copies a `Buckets.Object` to a new destination path.
 
-  When the source and destination use the same adapter and bucket, performs a
+  When the object is stored in the same bucket of the same account as the destination,
+  that is, when both configs are equal except for `:path` and `:uploader`, performs a
   native server-side copy. Otherwise, falls back to downloading and re-uploading
   through the application.
   """
