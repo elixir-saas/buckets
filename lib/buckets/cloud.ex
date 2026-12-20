@@ -148,14 +148,33 @@ defmodule Buckets.Cloud do
   @callback unload(object :: Buckets.Object.t()) :: Buckets.Object.t()
 
   @doc """
-  Returns a SignedURL struct for a `Buckets.Object`.
+  Same as `c:url/2` with no options.
   """
-  @callback url(object :: Buckets.Object.t()) :: Buckets.Object.t()
+  @callback url(object :: Buckets.Object.t()) :: {:ok, Buckets.SignedURL.t()} | {:error, term()}
+
+  @doc """
+  Returns a `Buckets.SignedURL` for a `Buckets.Object`. By default, the URL is for downloading.
+
+  ## Options
+
+  - `:expires_in` - How long the URL is valid for, in seconds. The default depends on the
+    adapter, and the Volume adapter ignores it.
+  - `:for_upload` - Returns a URL for uploading to the location of the object instead.
+  """
+  @callback url(
+              object :: Buckets.Object.t(),
+              opts :: Keyword.t()
+            ) :: {:ok, Buckets.SignedURL.t()} | {:error, term()}
 
   @doc """
   Returns a map to be used as configuration for a LiveView live upload. The configuration
   contains a signed URL that permits the upload to a remote bucket. Requires that an `:uploader`
   is configured for the location that the file is being uploaded to.
+
+  ## Options
+
+  - `:expires_in` - How long the upload URL is valid for, in seconds. The default depends on
+    the adapter, and the Volume adapter ignores it.
   """
   @callback live_upload(
               entry :: Phoenix.LiveView.UploadEntry.t(),
@@ -206,9 +225,9 @@ defmodule Buckets.Cloud do
   @callback load!(object :: Buckets.Object.t(), opts :: Keyword.t()) :: Buckets.Object.t()
 
   @doc """
-  Same as `c:url/1` but returns the SignedURL raises if there is an error.
+  Same as `c:url/2` but returns the `Buckets.SignedURL` or raises if there is an error.
   """
-  @callback url!(object :: Buckets.Object.t(), opts :: Keyword.t()) :: Buckets.Object.t()
+  @callback url!(object :: Buckets.Object.t(), opts :: Keyword.t()) :: Buckets.SignedURL.t()
 
   @doc """
   Same as `c:live_upload/2` but returns the upload config or raises if there is an error.

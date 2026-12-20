@@ -157,11 +157,12 @@ defmodule Buckets.Adapter do
 
       def url("uploads/file.pdf", config) do
         signed_url = generate_signed_url(path, config)
-        {:ok, %Buckets.SignedURL{url: signed_url, expires_at: expiry}}
+        location = Buckets.Location.new(path, config)
+        {:ok, %Buckets.SignedURL{url: signed_url, location: location}}
       end
   """
   @callback url(binary(), Keyword.t()) ::
-              {:ok, Buckets.SignedURL.t()}
+              {:ok, Buckets.SignedURL.t()} | {:error, term()}
 
   @doc """
   Deletes an object from the storage backend.

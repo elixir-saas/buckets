@@ -123,6 +123,9 @@ defmodule Buckets.Adapters.GCS do
   @doc """
   Gets a signed URL for temporarily delegating access to an object in a bucket.
 
+  Signed URLs expire after 1 hour for downloads and 15 minutes for uploads. Use
+  `:expires_in` to set a different expiration, in seconds.
+
   ## Errors
 
       * 403 PERMISSION_DENIED: Permission 'iam.serviceAccounts.signBlob' denied on resource
@@ -140,13 +143,10 @@ defmodule Buckets.Adapters.GCS do
     bucket = Keyword.fetch!(config, :bucket)
 
     with {:ok, credentials} <- Auth.get_credentials(config) do
-      opts =
-        if config[:for_upload] == true do
-          [verb: "PUT", expires: 900]
-        else
-          [verb: "GET", expires: 3600]
-        end
+      {verb, default_expires} =
+        if config[:for_upload] == true, do: {"PUT", 900}, else: {"GET", 3600}
 
+      opts = [verb: verb, expires: config[:expires_in] || default_expires]
       opts = Keyword.merge(opts, config)
 
       case Signature.generate_v4(credentials, bucket, remote_path, opts) do

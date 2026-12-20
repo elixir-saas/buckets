@@ -63,7 +63,7 @@ defmodule Buckets do
       {:ok, stored} = MyApp.Cloud.insert(object)
 
       # Generate a signed URL
-      {:ok, url} = MyApp.Cloud.url(stored, expires: 3600)
+      {:ok, url} = MyApp.Cloud.url(stored, expires_in: 3600)
       ```
 
   ## Storage Adapters

@@ -106,6 +106,36 @@ defmodule Buckets.Adapters.GCSTest do
     end
   end
 
+  describe "url/2 expiration" do
+    setup do
+      {_type, pem} = {:rsa, 2048} |> JOSE.JWK.generate_key() |> JOSE.JWK.to_pem()
+
+      credentials = %{"client_email" => "test@example.com", "private_key" => pem}
+
+      %{opts: [bucket: "test-bucket", service_account_credentials: Jason.encode!(credentials)]}
+    end
+
+    test "uses defaults for downloads and uploads", %{opts: opts} do
+      assert expires(opts) == "3600"
+      assert expires([for_upload: true] ++ opts) == "900"
+    end
+
+    test "honours :expires_in", %{opts: opts} do
+      assert expires([expires_in: 300] ++ opts) == "300"
+      assert expires([expires_in: 300, for_upload: true] ++ opts) == "300"
+    end
+
+    test "prefers :expires over :expires_in", %{opts: opts} do
+      assert expires([expires_in: 300, expires: 120] ++ opts) == "120"
+    end
+
+    defp expires(opts) do
+      {:ok, signed_url} = GCS.url("test/path.pdf", opts)
+      %{query: query} = URI.parse(to_string(signed_url))
+      URI.decode_query(query)["X-Goog-Expires"]
+    end
+  end
+
   describe "validate_config/1" do
     test "accepts valid config with service_account_path" do
       config = [

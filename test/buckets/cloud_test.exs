@@ -6,6 +6,51 @@ defmodule Buckets.CloudTest do
   @skip_unless_s3 Application.compile_env(:buckets, TestCloud.S3) == nil and
                     "requires credentials in secret/s3"
 
+  describe "expires_in" do
+    setup do
+      TestCloud.put_dynamic_config(
+        adapter: Buckets.Adapters.S3,
+        bucket: "test-bucket",
+        region: "us-east-1",
+        access_key_id: "test-key",
+        secret_access_key: "test-secret",
+        path: "test/objects",
+        uploader: "S3"
+      )
+
+      object = Buckets.Object.from_file("priv/simple.pdf")
+      location = Buckets.Location.new("test/objects/simple.pdf", TestCloud.config())
+
+      entry = %Phoenix.LiveView.UploadEntry{
+        uuid: Ecto.UUID.generate(),
+        client_name: "simple.pdf",
+        client_type: "application/pdf",
+        client_size: 3028
+      }
+
+      %{object: %{object | location: location}, entry: entry}
+    end
+
+    test "is passed through url/2", %{object: object} do
+      assert expires(TestCloud.url(object)) == "60"
+      assert expires(TestCloud.url(object, expires_in: 300)) == "300"
+      assert expires(TestCloud.url(object, expires_in: 300, for_upload: true)) == "300"
+    end
+
+    test "is passed through live_upload/2", %{entry: entry} do
+      assert {:ok, %{url: url}} = TestCloud.live_upload(entry)
+      assert expires({:ok, url}) == "900"
+
+      assert {:ok, %{url: url}} = TestCloud.live_upload(entry, expires_in: 300)
+      assert expires({:ok, url}) == "300"
+    end
+
+    defp expires({:ok, signed_url}) do
+      %{query: query} = URI.parse(to_string(signed_url))
+      URI.decode_query(query)["X-Amz-Expires"]
+    end
+  end
+
   describe "insert/2" do
     @tag :live
     @tag :live_gcs

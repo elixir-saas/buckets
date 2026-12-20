@@ -104,6 +104,35 @@ defmodule Buckets.Adapters.S3Test do
     end
   end
 
+  describe "url/2 expiration" do
+    @url_opts [
+      bucket: "test-bucket",
+      region: "us-east-1",
+      access_key_id: "test-key",
+      secret_access_key: "test-secret"
+    ]
+
+    test "uses defaults for downloads and uploads" do
+      assert expires(@url_opts) == "60"
+      assert expires([for_upload: true] ++ @url_opts) == "900"
+    end
+
+    test "honours :expires_in" do
+      assert expires([expires_in: 300] ++ @url_opts) == "300"
+      assert expires([expires_in: 300, for_upload: true] ++ @url_opts) == "300"
+    end
+
+    test "prefers :s3_signed_url options over :expires_in" do
+      assert expires([expires_in: 300, s3_signed_url: [expires: 120]] ++ @url_opts) == "120"
+    end
+
+    defp expires(opts) do
+      {:ok, signed_url} = S3.url("test/path.pdf", opts)
+      %{query: query} = URI.parse(to_string(signed_url))
+      URI.decode_query(query)["X-Amz-Expires"]
+    end
+  end
+
   describe "validate_config/1" do
     test "accepts valid config" do
       config = [
