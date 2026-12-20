@@ -24,12 +24,6 @@ defmodule Buckets.Cloud.Dynamic do
       MyApp.Cloud.with_config(config, fn ->
         MyApp.Cloud.insert("file.pdf")
       end)
-
-  ## Auth Server Management
-
-  For adapters that need background processes (like GCS auth servers), these
-  are automatically started and cached per-process as needed through the
-  adapter's `prepare_dynamic_config/1` callback.
   """
 
   require Logger
@@ -47,7 +41,7 @@ defmodule Buckets.Cloud.Dynamic do
         static_config(cloud_module, otp_app)
 
       dynamic_config ->
-        # Dynamic config is already validated and enhanced when stored
+        # Dynamic config is already validated when stored
         dynamic_config
     end
   end
@@ -59,7 +53,7 @@ defmodule Buckets.Cloud.Dynamic do
   until changed or deleted.
   """
   def put_dynamic_config(cloud_module, config) when is_list(config) do
-    validated_config = validate_and_enhance_config(config)
+    validated_config = validate_config(config)
     Process.put({cloud_module, :dynamic_config}, validated_config)
     :ok
   end
@@ -118,6 +112,10 @@ defmodule Buckets.Cloud.Dynamic do
           ]
       end
 
+    validate_config(config)
+  end
+
+  defp validate_config(config) do
     adapter =
       config[:adapter] ||
         raise "Cloud config must always include an :adapter value."
@@ -128,72 +126,6 @@ defmodule Buckets.Cloud.Dynamic do
 
       {:error, invalid_keys} ->
         raise "Invalid or missing keys in cloud config: #{inspect(invalid_keys)}"
-    end
-  end
-
-  defp validate_and_enhance_config(config) do
-    adapter =
-      config[:adapter] ||
-        raise "Config must always include an :adapter value."
-
-    case adapter.validate_config(config) do
-      {:ok, validated_config} ->
-        # Let adapter handle auth server setup if needed
-        ensure_adapter_requirements(validated_config)
-
-      {:error, invalid_keys} ->
-        raise "Invalid or missing keys in config: #{inspect(invalid_keys)}"
-    end
-  end
-
-  defp ensure_adapter_requirements(config) do
-    adapter = config[:adapter]
-
-    # If adapter implements child_spec/2, it needs supervised processes for dynamic config
-    if function_exported?(adapter, :child_spec, 2) do
-      start_adapter_processes(config, adapter)
-    else
-      # Adapter doesn't need supervised processes
-      config
-    end
-  end
-
-  defp start_adapter_processes(config, adapter) do
-    # Use a simple cache key per adapter type
-    cache_key = {adapter, :dynamic_process}
-
-    case Process.get(cache_key) do
-      pid when is_pid(pid) ->
-        # Check if process is still alive
-        if Process.alive?(pid) do
-          # Reuse existing process
-          Keyword.put(config, :__auth_server_pid__, pid)
-        else
-          # Start new process
-          start_and_cache_process(config, adapter, cache_key)
-        end
-
-      nil ->
-        # Start new process
-        start_and_cache_process(config, adapter, cache_key)
-    end
-  end
-
-  defp start_and_cache_process(config, adapter, cache_key) do
-    case adapter.child_spec(config, nil) do
-      %{start: {module, :start_link, [args]}} ->
-        case module.start_link(args) do
-          {:ok, pid} ->
-            # Cache the process pid in this process
-            Process.put(cache_key, pid)
-            Keyword.put(config, :__auth_server_pid__, pid)
-
-          {:error, reason} ->
-            raise "Failed to start adapter process: #{inspect(reason)}"
-        end
-
-      {:error, reason} ->
-        raise "Invalid adapter child spec: #{inspect(reason)}"
     end
   end
 end

@@ -11,28 +11,33 @@ defmodule Buckets.Adapters.GCS.AuthServer do
   alias Buckets.Adapters.GCS.Auth
   alias Buckets.Telemetry
 
-  # Refresh 5 minutes before expiry
+  # Tokens expire after 1 hour, and are refreshed 5 minutes early
+  @token_lifetime_seconds 3600
   @refresh_margin_seconds 300
 
   @doc """
-  Starts the token server.
-
-  If opts[:cloud] exists, starts in named mode with the cloud module.
-  Otherwise, treats opts as config and starts in nameless mode.
+  Starts the token server for the cloud module in `opts[:cloud]`.
   """
   def start_link(opts) do
-    case opts[:cloud] do
-      cloud_module when is_atom(cloud_module) ->
-        # Named mode: derive config from cloud module
-        config = cloud_module.config()
-        name = Module.concat(cloud_module, GCS.AuthServer)
-        GenServer.start_link(__MODULE__, {cloud_module, config}, name: name)
-
-      nil ->
-        # Nameless mode: treat opts as config
-        GenServer.start_link(__MODULE__, {nil, opts})
-    end
+    cloud_module = Keyword.fetch!(opts, :cloud)
+    config = cloud_module.config()
+    name = Module.concat(cloud_module, GCS.AuthServer)
+    GenServer.start_link(__MODULE__, {cloud_module, config}, name: name)
   end
+
+  @doc """
+  Returns the last server that was started for the credentials in `config`, or `nil`.
+
+  The server may have stopped since, so calls to it can exit.
+  """
+  def whereis(config) do
+    :persistent_term.get(key(config), nil)
+  end
+
+  @doc """
+  Returns how many seconds a token can be used for, as it is refreshed early.
+  """
+  def token_ttl_seconds(), do: @token_lifetime_seconds - @refresh_margin_seconds
 
   @doc """
   Gets a valid access token from a specific server, refreshing if necessary.
@@ -54,6 +59,9 @@ defmodule Buckets.Adapters.GCS.AuthServer do
   def init({cloud_module, config}) do
     case Auth.get_credentials(config) do
       {:ok, credentials} ->
+        # Lets requests with the same credentials find this server, also after a restart
+        :persistent_term.put(key(config), self())
+
         # Start with no token - will be fetched on first request
         state = %{
           credentials: credentials,
@@ -67,7 +75,7 @@ defmodule Buckets.Adapters.GCS.AuthServer do
         {:ok, state}
 
       {:error, reason} ->
-        {:stop, {:credential_load_failed, cloud_module || :dynamic, reason}}
+        {:stop, {:credential_load_failed, cloud_module, reason}}
     end
   end
 
@@ -120,6 +128,10 @@ defmodule Buckets.Adapters.GCS.AuthServer do
 
   ## Private
 
+  defp key(config) do
+    {__MODULE__, config[:service_account_path], config[:service_account_credentials]}
+  end
+
   defp ensure_valid_token(state) do
     cond do
       state.token == nil ->
@@ -143,32 +155,30 @@ defmodule Buckets.Adapters.GCS.AuthServer do
     }
 
     Telemetry.span([:buckets, :auth, :token, :fetch], metadata, fn ->
-      case Auth.get_access_token(state.credentials) do
-        {:ok, token} ->
-          # Tokens typically expire in 3600 seconds (1 hour)
-          expires_at = System.system_time(:second) + 3600
+      # The file at :service_account_path may have been replaced since the last token
+      with {:ok, credentials} <- Auth.get_credentials(state.config),
+           {:ok, token} <- Auth.get_access_token(credentials) do
+        expires_at = System.system_time(:second) + @token_lifetime_seconds
 
-          # Cancel existing timer
-          if state.refresh_timer do
-            Process.cancel_timer(state.refresh_timer)
-          end
+        # Cancel existing timer
+        if state.refresh_timer do
+          Process.cancel_timer(state.refresh_timer)
+        end
 
-          # Schedule refresh before expiry
-          refresh_in = 3600 - @refresh_margin_seconds
-          timer = Process.send_after(self(), :refresh_token, refresh_in * 1000)
+        # Schedule refresh before expiry
+        refresh_in = token_ttl_seconds()
+        timer = Process.send_after(self(), :refresh_token, refresh_in * 1000)
 
-          new_state = %{
-            state
-            | token: token,
-              expires_at: expires_at,
-              refresh_timer: timer
-          }
+        new_state = %{
+          state
+          | credentials: credentials,
+            token: token,
+            expires_at: expires_at,
+            refresh_timer: timer
+        }
 
-          Logger.debug("GCS token refreshed, expires at #{expires_at}")
-          {:ok, token, new_state}
-
-        {:error, reason} ->
-          {:error, reason}
+        Logger.debug("GCS token refreshed, expires at #{expires_at}")
+        {:ok, token, new_state}
       end
     end)
   end

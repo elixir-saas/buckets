@@ -51,6 +51,9 @@ defmodule Buckets.Telemetry do
 
   ### Authentication Operations
 
+  Only the GCS authentication server, which runs when the Cloud module is supervised,
+  emits these events.
+
   * `[:buckets, :auth, :token, :fetch, :start]` - Emitted when token fetching starts
   * `[:buckets, :auth, :token, :fetch, :stop]` - Emitted when token fetching completes
   * `[:buckets, :auth, :token, :fetch, :exception]` - Emitted when token fetching raises an exception

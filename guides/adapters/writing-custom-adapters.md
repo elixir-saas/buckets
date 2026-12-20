@@ -160,7 +160,9 @@ end
 
 ### child_spec/2 (Optional)
 
-For adapters needing background processes:
+For adapters needing background processes. This is only called with the static config, when the
+Cloud module is started in a supervision tree. It is not called for dynamic configs, so the adapter
+must work without these processes:
 
 ```elixir
 @impl true

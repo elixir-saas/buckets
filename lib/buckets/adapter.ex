@@ -54,22 +54,26 @@ defmodule Buckets.Adapter do
 
   ## Supervised Processes
 
-  Some adapters (like GCS) require background processes for authentication or
+  Some adapters (like GCS) use background processes for authentication or
   connection management. These adapters should implement the optional `child_spec/2`
-  callback. Adapters that don't need supervision (like Volume, S3) should not
+  callback. Adapters without such processes (like Volume, S3) should not
   implement this callback.
   """
 
   @doc """
   Returns a child specification for processes this adapter needs, if any.
 
-  This callback is optional. Adapters that need supervised processes (like GCS
-  auth servers) should implement this callback. Adapters that don't need any
+  This callback is optional. Adapters that use supervised processes (like GCS
+  auth servers) should implement this callback. Adapters without any
   supervised processes (like Volume, S3) can omit this callback entirely.
 
   When implemented, should return:
   - `child_spec()` - A supervisor child specification
   - `{:error, reason}` - Config is invalid
+
+  This is only called with the static config, when the Cloud module is started in a
+  supervision tree. It is not called for dynamic configs, and the Cloud module may not
+  be started at all, so adapters must work without these processes.
 
   Examples:
   - GCS adapter implements this to return auth server child spec

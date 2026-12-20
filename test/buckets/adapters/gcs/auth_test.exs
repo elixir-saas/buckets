@@ -77,6 +77,15 @@ defmodule Buckets.Adapters.GCS.AuthTest do
     end
   end
 
+  describe "parse_credentials/1" do
+    test "does not include the credentials in the error for invalid JSON" do
+      json = ~s({"client_email": "test@example.com", "private_key": "secret-key")
+
+      assert {:error, {:json_decode_error, _} = error} = Auth.parse_credentials(json)
+      refute inspect(error) =~ "secret-key"
+    end
+  end
+
   describe "generate_jwt/1" do
     test "returns error for invalid private key" do
       credentials = %{

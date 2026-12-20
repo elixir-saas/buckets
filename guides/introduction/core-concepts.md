@@ -80,12 +80,12 @@ These are especially useful for:
 
 ## Supervision
 
-Some adapters (like GCS) need background processes for authentication. The Cloud module supervisor handles this automatically when added to your supervision tree.
+Some adapters (like GCS) use background processes for authentication. The Cloud module supervisor starts them when the Cloud module is added to your supervision tree.
 
-Adapters that need supervision:
-- GCS (for auth token management)
+Adapters that use supervised processes:
+- GCS (shares access tokens between processes, and also works without it)
 
-Adapters that don't need supervision:
+Adapters without supervised processes:
 - Volume
 - S3
 
