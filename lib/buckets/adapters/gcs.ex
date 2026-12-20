@@ -62,8 +62,6 @@ defmodule Buckets.Adapters.GCS do
 
   @behaviour Buckets.Adapter
 
-  require Logger
-
   alias Buckets.Object
   alias Buckets.Adapters.GCS.Auth
   alias Buckets.Adapters.GCS.Signature

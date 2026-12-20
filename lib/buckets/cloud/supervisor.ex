@@ -10,7 +10,6 @@ defmodule Buckets.Cloud.Supervisor do
   """
 
   use Supervisor
-  require Logger
 
   @doc """
   Starts the supervisor with a Cloud module.

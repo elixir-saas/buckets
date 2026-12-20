@@ -5,8 +5,6 @@ defmodule Buckets.Adapters.GCS.Auth do
   Handles JWT token generation and OAuth2 token exchange without external dependencies.
   """
 
-  require Logger
-
   @token_uri "https://oauth2.googleapis.com/token"
   @scope "https://www.googleapis.com/auth/cloud-platform"
 
