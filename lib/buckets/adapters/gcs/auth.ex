@@ -134,7 +134,8 @@ defmodule Buckets.Adapters.GCS.Auth do
       {:ok, credentials}
     else
       {:error, %Jason.DecodeError{} = error} ->
-        {:error, {:json_decode_error, error}}
+        # The struct holds the data that was decoded, which includes the private key
+        {:error, {:json_decode_error, Exception.message(error)}}
 
       {:error, reason} ->
         {:error, reason}

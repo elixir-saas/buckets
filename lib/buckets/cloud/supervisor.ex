@@ -3,10 +3,11 @@ defmodule Buckets.Cloud.Supervisor do
   Supervisor that manages any processes required by cloud adapters.
 
   This supervisor is used internally by Cloud modules to automatically
-  start any required processes for configured adapters by calling the
-  adapter's `child_spec/1` callback. Adapters that don't need supervised
-  processes (like Volume, S3) return `nil`, while adapters that need
-  background processes (like GCS auth servers) return proper child specs.
+  start any required processes for the static config, by calling the
+  adapter's `c:Buckets.Adapter.child_spec/2` callback. Adapters that don't need
+  supervised processes (like Volume, S3) don't implement the callback, while
+  adapters that need background processes (like GCS auth servers) return a
+  child spec.
   """
 
   use Supervisor

@@ -57,8 +57,8 @@ end
 
 ### 2. Add to your supervision tree
 
-Some adapters (like GCS) require authentication servers, add your Cloud module to
-your application supervision tree to start any required processes:
+Add your Cloud module to your application supervision tree. Some adapters (like GCS)
+use it to start background processes, such as a server that shares access tokens:
 
 ```elixir
 def start(_type, _args) do
@@ -340,17 +340,17 @@ config :my_app, MyApp.TigrisCloud,
   uploader: "S3"
 ```
 
-Add only the Cloud modules that need supervision to your supervision tree:
+Add the Cloud modules that use supervised processes to your supervision tree:
 
 ```elixir
 def start(_type, _args) do
   children = [
     # ... your other processes
-    MyApp.GCSCloud,        # Needs supervision for auth servers
-    # MyApp.VolumeCloud,   # No supervision needed - would show warning
-    # MyApp.S3Cloud,       # No supervision needed - would show warning
-    # MyApp.R2Cloud,       # No supervision needed - would show warning
-    # MyApp.SpacesCloud    # No supervision needed - would show warning
+    MyApp.GCSCloud,        # GCS uses an auth server
+    # MyApp.VolumeCloud,   # Not needed
+    # MyApp.S3Cloud,       # Not needed
+    # MyApp.R2Cloud,       # Not needed
+    # MyApp.SpacesCloud    # Not needed
   ]
 
   opts = [strategy: :one_for_one, name: MyApp.Supervisor]
@@ -358,7 +358,7 @@ def start(_type, _args) do
 end
 ```
 
-Only GCS requires supervision for authentication servers. Volume and S3-based adapters work without any supervised processes.
+Only GCS uses a supervised process, an authentication server that shares one access token between all processes. GCS also works without it. Volume and S3-based adapters have no supervised processes, so their Cloud modules only start an empty supervisor and you can leave them out.
 
 Then choose the appropriate Cloud module for different use cases:
 
@@ -427,7 +427,7 @@ Dynamic configuration is perfect for:
 - Testing with temporary cloud configurations
 - Isolating storage per user or organization
 
-**Note**: Auth servers (for GCS) are automatically started and cached per-process as needed. You don't need any special configuration or supervision setup for dynamic clouds.
+**Note**: Dynamic configs don't start any processes, so they need no supervision setup. For GCS, a started Cloud module with the same credentials shares its access token. Without one, the process that makes the request fetches and keeps its own.
 
 ## Error Handling
 

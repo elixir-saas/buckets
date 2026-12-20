@@ -7,8 +7,8 @@ defmodule Buckets.Adapters.GCS do
 
   ## Setup
 
-  To use this adapter, you need to start your Cloud module in your application's
-  supervision tree to enable automatic token caching and refresh:
+  Start your Cloud module in your application's supervision tree to share one access
+  token between all processes, which is refreshed in the background before it expires:
 
       children = [
         # ... your other processes
@@ -17,10 +17,9 @@ defmodule Buckets.Adapters.GCS do
 
       Supervisor.start_link(children, opts)
 
-  The Cloud module will automatically start the required authentication processes for GCS locations.
-
-  The supervisor will automatically manage authentication tokens for each unique set of
-  service account credentials, refreshing them before they expire.
+  If the Cloud module is not started, or a dynamic config has other credentials than the
+  started Cloud modules, each process fetches an access token once, and keeps it until
+  shortly before it expires.
 
   ## Configuration
 
@@ -55,9 +54,12 @@ defmodule Buckets.Adapters.GCS do
 
   ## Performance
 
-  This implementation automatically caches and refreshes Google Cloud access tokens,
-  significantly reducing latency compared to generating new tokens for each request.
-  Tokens are refreshed 5 minutes before expiration to ensure uninterrupted service.
+  This implementation caches Google Cloud access tokens, significantly reducing latency
+  compared to generating new tokens for each request. Tokens are replaced 5 minutes before
+  expiration to ensure uninterrupted service.
+
+  Without a started Cloud module, tokens are cached per process, so processes that live
+  for a single request fetch a token each.
   """
 
   @behaviour Buckets.Adapter
@@ -181,20 +183,39 @@ defmodule Buckets.Adapters.GCS do
   ## Private
 
   defp get_access_token(config) do
-    case config[:__auth_server_pid__] do
-      pid when is_pid(pid) ->
-        # Use existing auth server (from dynamic config)
-        AuthServer.get_token(pid)
+    case server_token(config) do
+      :no_server -> own_access_token(config)
+      result -> result
+    end
+  end
 
-      nil ->
-        # No auth server - call Auth.get_credentials directly
-        case Auth.get_credentials(config) do
-          {:ok, credentials} ->
-            Auth.get_access_token(credentials)
+  defp server_token(config) do
+    case AuthServer.whereis(config) do
+      nil -> :no_server
+      server -> AuthServer.get_token(server)
+    end
+  catch
+    # The server has stopped, is restarting, or did not answer in time
+    :exit, {_reason, {GenServer, :call, _args}} -> :no_server
+  end
 
-          {:error, reason} ->
-            {:error, reason}
-        end
+  # Without a server, the calling process fetches the token and keeps it.
+  # The key is the credentials, as the file at :service_account_path may change.
+  defp own_access_token(config) do
+    with {:ok, credentials} <- Auth.get_credentials(config) do
+      key = {__MODULE__, credentials}
+      now = System.system_time(:second)
+
+      case Process.get(key) do
+        {token, expires_at} when expires_at > now ->
+          {:ok, token}
+
+        _missing_or_expired ->
+          with {:ok, token} <- Auth.get_access_token(credentials) do
+            Process.put(key, {token, now + AuthServer.token_ttl_seconds()})
+            {:ok, token}
+          end
+      end
     end
   end
 

@@ -74,8 +74,8 @@ config :my_app, MyApp.R2Cloud,
 def start(_type, _args) do
   children = [
     # ... other processes
-    MyApp.GCSCloud,  # Only GCS needs supervision
-    # S3, R2, and Volume don't need supervision
+    MyApp.GCSCloud,  # Only GCS uses supervised processes
+    # S3, R2, and Volume have none
   ]
   
   Supervisor.start_link(children, opts)

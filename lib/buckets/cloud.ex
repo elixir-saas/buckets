@@ -35,24 +35,22 @@ defmodule Buckets.Cloud do
         use Buckets.Cloud, otp_app: :my_app
       end
 
-  You may also specify config dynamically at runtime, using the `:config` opt
-  where it is supported.
+  You may also specify config dynamically at runtime, see "Dynamic Configuration" below.
 
   ## Supervision
 
-  Cloud modules start a supervisor that manages any background processes required
-  by the configured adapter. Some adapters (like GCS) need authentication servers,
-  while others (like Volume, S3) don't need any supervised processes.
+  Cloud modules start a supervisor that manages any background processes used
+  by the configured adapter. Some adapters (like GCS) use an authentication server,
+  while others (like Volume, S3) have no supervised processes.
 
-  **Only add Cloud modules to your supervision tree if they need background processes.**
-  If you add a Cloud module that doesn't need supervision (Volume, S3), you'll see
-  a warning message suggesting you remove it to avoid unnecessary overhead.
+  A Cloud module that doesn't need supervision (Volume, S3) only starts an empty
+  supervisor, so you can leave it out.
 
-      # Only needed for adapters that require background processes (like GCS)
+      # Add the Cloud modules whose adapters use background processes (like GCS)
       children = [
-        MyApp.GCSCloud  # GCS needs auth servers
-        # MyApp.VolumeCloud - Not needed, would show warning
-        # MyApp.S3Cloud - Not needed, would show warning
+        MyApp.GCSCloud  # GCS uses an auth server
+        # MyApp.VolumeCloud - Not needed
+        # MyApp.S3Cloud - Not needed
       ]
 
   ## Dynamic Configuration
@@ -99,10 +97,11 @@ defmodule Buckets.Cloud do
       {:ok, object1} = MyApp.Cloud.insert("file1.pdf")
       {:ok, object2} = MyApp.Cloud.insert("file2.pdf")
 
-  ### Auth Server Management
+  ### Supervised Processes
 
-  Auth servers (for GCS) are automatically started and cached per-process as needed.
-  You don't need any special configuration or supervision setup for dynamic clouds.
+  Dynamic configs don't start any processes, so they need no supervision setup. For GCS,
+  a started Cloud module with the same credentials shares its access token. Without one,
+  the process that makes the request fetches and keeps its own.
   """
 
   @doc """
