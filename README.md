@@ -224,22 +224,23 @@ defmodule MyAppWeb.UploadLive do
 
   def handle_progress(_type, entry, socket) do
     if entry.done? do
-      %{object: object} =
+      object =
         consume_uploaded_entry(socket, entry, fn meta ->
           object = Buckets.Object.from_upload({entry, meta})
 
           # Object is already stored, since we used an external uploader.
           true = object.stored?
 
-          # Persist object data to database, etc.
           {:ok, object}
         end)
 
-      {:noreply, socket}
+      # Persist object data to database, etc.
+      {:noreply, update(socket, :uploaded_files, &[object | &1])}
     else
       {:noreply, socket}
     end
   end
+end
 ```
 
 The `live_upload/2` function returns a map with:
