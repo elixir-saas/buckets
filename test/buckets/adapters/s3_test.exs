@@ -159,4 +159,23 @@ defmodule Buckets.Adapters.S3Test do
       assert {:error, _} = S3.validate_config(config)
     end
   end
+
+  describe "get/2" do
+    test "returns JSON as a binary" do
+      Buckets.HTTPStub.stub(fn conn ->
+        conn
+        |> Plug.Conn.put_resp_content_type("application/json")
+        |> Plug.Conn.send_resp(200, ~s({"a": 1}))
+      end)
+
+      opts = [
+        bucket: "test-bucket",
+        region: "us-east-1",
+        access_key_id: "test-key",
+        secret_access_key: "test-secret"
+      ]
+
+      assert S3.get("test/path.json", opts) == {:ok, ~s({"a": 1})}
+    end
+  end
 end

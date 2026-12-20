@@ -149,7 +149,7 @@ defmodule Buckets.Adapters.S3 do
     req = build_req(config)
     bucket = Keyword.fetch!(config, :bucket)
 
-    case Req.get(req, url: "s3://#{bucket}/#{remote_path}") do
+    case Req.get(req, url: "s3://#{bucket}/#{remote_path}", raw: true) do
       {:ok, %{status: 200, body: body}} ->
         {:ok, body}
 

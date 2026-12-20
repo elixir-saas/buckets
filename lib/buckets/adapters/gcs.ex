@@ -236,7 +236,7 @@ defmodule Buckets.Adapters.GCS do
 
     params = [{"alt", "media"}]
 
-    case Req.get(url, headers: headers, params: params) do
+    case Req.get(url, headers: headers, params: params, raw: true) do
       {:ok, %{status: 200, body: body}} ->
         {:ok, body}
 
