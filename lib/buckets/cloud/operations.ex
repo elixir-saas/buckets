@@ -293,9 +293,10 @@ defmodule Buckets.Cloud.Operations do
     }
 
     Telemetry.span([:buckets, :cloud, :copy], metadata, fn ->
-      same_cloud? =
-        source_adapter == dest_adapter and
-          source_config[:bucket] == dest_config[:bucket]
+      # An adapter can only copy within one bucket of one account. The config tells which
+      # that is: all of it, except where in the bucket to store and how to upload.
+      storage = fn config -> config |> Keyword.drop([:path, :uploader]) |> Enum.sort() end
+      same_cloud? = storage.(source_config) == storage.(dest_config)
 
       result =
         if same_cloud? and function_exported?(dest_adapter, :copy, 3) do
